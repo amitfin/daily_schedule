@@ -107,7 +107,7 @@ Avoid offsets that can move a sunrise or sunset time across midnight. Each day u
 | Name     | Type   | Required | Default                       | Description                                     |
 | -------- | ------ | -------- | ----------------------------- | ----------------------------------------------- |
 | entity   | string | True     | -                             | The `binary_sensor` entity ID                   |
-| name     | string | False    | _Friendly name of the entity_ | Name to display                                 |
+| name     | string | False    | _Name of the entity_          | Name to display                                 |
 | template | string | False    | `Null`                        | Per-entity template (overrides card's template) |
 
 _Note: the plain entity ID string can be specified (with no `entity:`) if there is no need to use other attributes._

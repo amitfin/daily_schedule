@@ -194,6 +194,7 @@ import "../custom_components/daily_schedule/card/daily-schedule-card.js";
 function createHass({
   states = {},
   entities = {},
+  names = {},
   callServiceImpl,
   subscribeMessageImpl,
 } = {}) {
@@ -214,10 +215,17 @@ function createHass({
 
   const localize = vi.fn((key) => key);
 
+  // Resolves the name by entity ID (state objects in these tests carry none).
+  const formatEntityName = vi.fn(
+    (stateObj) =>
+      names[Object.keys(states).find((id) => states[id] === stateObj)] ?? "",
+  );
+
   return {
     states,
     entities,
     localize,
+    formatEntityName,
     callService,
     connection: {
       subscribeMessage,
@@ -358,7 +366,7 @@ describe("DailyScheduleCard - registration & basic API", () => {
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -374,7 +382,7 @@ describe("DailyScheduleCard - registration & basic API", () => {
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -393,7 +401,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -410,7 +418,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -425,7 +433,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
       states: {
         "sensor.exists": {
           state: "on",
-          attributes: { friendly_name: "OK", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -447,7 +455,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
   ])("rebuilds content when a missing entity appears (%s)", (_, extra) => {
     const stateB = {
       state: "off",
-      attributes: { friendly_name: "B", schedule: [], effective_schedule: [] },
+      attributes: { schedule: [], effective_schedule: [] },
     };
     const card = mountCard(
       { entities: ["sensor.a", "sensor.b"], ...extra },
@@ -463,7 +471,6 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [range],
             effective_schedule: [range],
           },
@@ -499,15 +506,16 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
     expect(card._content).toBe(content);
   });
 
-  test("row uses name override, else friendly_name, else entity", () => {
+  test("row uses name override, else formatted name, else entity", () => {
     const hass = createHass({
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "Friendly", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
         "sensor.b": { state: "on", attributes: { effective_schedule: [] } },
       },
+      names: { "sensor.a": "Friendly" },
     });
 
     const card = mountCard(
@@ -526,6 +534,10 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
     expect(r0._content.querySelector("p")?.innerText).toBe("Override");
     expect(r1._content.querySelector("p")?.innerText).toBe("Friendly");
     expect(r2._content.querySelector("p")?.innerText).toBe("sensor.b");
+    expect(hass.formatEntityName).toHaveBeenCalledWith(
+      hass.states["sensor.a"],
+      [{ type: "parent_device" }, { type: "device" }, { type: "entity" }],
+    );
   });
 
   test("_getStateSchedule falls back to [] when schedule/effective_schedule missing", () => {
@@ -592,7 +604,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -614,7 +626,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -630,7 +642,6 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             effective_schedule: [{ from: "00:00:00", to: "00:00:00" }],
           },
         },
@@ -695,7 +706,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -721,7 +732,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
       subscribeMessageImpl: subscribeMessage,
@@ -752,7 +763,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
 
     card._hass.states["sensor.a"] = {
       state: "off",
-      attributes: { friendly_name: "A", effective_schedule: [] },
+      attributes: { effective_schedule: [] },
     };
     card._setCardRowValue(row);
 
@@ -769,7 +780,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -800,7 +811,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -825,7 +836,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
       subscribeMessageImpl: subscribeMessage,
@@ -862,7 +873,7 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
       subscribeMessageImpl: subscribeMessage,
@@ -893,7 +904,6 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             effective_schedule: [{ from: "09:00:00", to: "10:00:00" }],
           },
         },
@@ -912,7 +922,6 @@ describe("DailyScheduleCard - content creation, update, schedules & template", (
         "sensor.a": {
           state: "off",
           attributes: {
-            friendly_name: "A",
             effective_schedule: [{ from: "11:00:00", to: "12:00:00" }],
           },
         },
@@ -979,12 +988,12 @@ describe("DailyScheduleCard - dialog behavior (open, add, toggle, remove, close,
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [{ from: "08:00:00", to: "09:00:00" }],
             effective_schedule: [{ from: "08:00:00", to: "09:00:00" }],
           },
         },
       },
+      names: { "sensor.a": "A" },
     });
 
     const card = mountCard(
@@ -1015,7 +1024,6 @@ describe("DailyScheduleCard - dialog behavior (open, add, toggle, remove, close,
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [{ from: "08:00:00", to: "09:00:00" }],
             effective_schedule: [],
           },
@@ -1043,7 +1051,6 @@ describe("DailyScheduleCard - dialog behavior (open, add, toggle, remove, close,
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [],
             effective_schedule: [],
           },
@@ -1085,7 +1092,6 @@ describe("DailyScheduleCard - dialog behavior (open, add, toggle, remove, close,
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [{ from: "08:00:00", to: "09:00:00", disabled: false }],
             effective_schedule: [],
           },
@@ -1114,7 +1120,6 @@ describe("DailyScheduleCard - dialog behavior (open, add, toggle, remove, close,
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [
               { from: "08:00:00", to: "09:00:00" },
               { from: "10:00:00", to: "11:00:00" },
@@ -1153,7 +1158,6 @@ describe("DailyScheduleCard - dialog behavior (open, add, toggle, remove, close,
           "sensor.a": {
             state: "on",
             attributes: {
-              friendly_name: "A",
               schedule: [{ from: "08:00:00", to: "09:00:00" }],
               effective_schedule: [],
             },
@@ -1193,7 +1197,6 @@ describe("DailyScheduleCard - dialog behavior (open, add, toggle, remove, close,
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [],
             effective_schedule: [],
           },
@@ -1217,7 +1220,7 @@ describe("DailyScheduleCard - time input behaviors", () => {
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -1257,7 +1260,7 @@ describe("DailyScheduleCard - time input behaviors", () => {
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -1316,7 +1319,6 @@ describe("DailyScheduleCard - time input behaviors", () => {
         "binary_sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [{ from: "↑", to: "01:00:00" }],
             effective_schedule: [],
           },
@@ -1369,7 +1371,6 @@ describe("DailyScheduleCard - time input behaviors", () => {
         "binary_sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [
               { from: "↑", to: "08:00:00" },
               { from: "↓", to: "23:00:00" },
@@ -1420,7 +1421,6 @@ describe("DailyScheduleCard - time input behaviors", () => {
         "binary_sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [{ from: "↑", to: "08:00:00" }],
             effective_schedule: [],
           },
@@ -1506,7 +1506,6 @@ describe("DailyScheduleCard - time input behaviors", () => {
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [],
             effective_schedule: [],
           },
@@ -1589,7 +1588,7 @@ describe("DailyScheduleCard - time input behaviors", () => {
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -1634,7 +1633,7 @@ describe("DailyScheduleCard - time input behaviors", () => {
       states: {
         "sensor.a": {
           state: "on",
-          attributes: { friendly_name: "A", effective_schedule: [] },
+          attributes: { effective_schedule: [] },
         },
       },
     });
@@ -1661,7 +1660,6 @@ describe("DailyScheduleCard - _saveBackendEntity branches", () => {
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [],
             effective_schedule: [],
           },
@@ -1686,7 +1684,6 @@ describe("DailyScheduleCard - _saveBackendEntity branches", () => {
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [],
             effective_schedule: [],
           },
@@ -1716,7 +1713,6 @@ describe("DailyScheduleCard - _saveBackendEntity branches", () => {
         "sensor.a": {
           state: "on",
           attributes: {
-            friendly_name: "A",
             schedule: [],
             effective_schedule: [],
           },

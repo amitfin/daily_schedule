@@ -1,5 +1,10 @@
 const MISSING_FIELDS = "Missing field(s).";
 const INVALID_OFFSET = "Offset must be whole minutes, less than a day.";
+const DEFAULT_ENTITY_NAME = [
+  { type: "parent_device" },
+  { type: "device" },
+  { type: "entity" },
+];
 
 class DailyScheduleCard extends HTMLElement {
   set hass(hass) {
@@ -131,7 +136,10 @@ class DailyScheduleCard extends HTMLElement {
         const rowContent = this._createCardRow(
           entity,
           entry.name ||
-            this._hass.states[entity].attributes.friendly_name ||
+            this._hass.formatEntityName(
+              this._hass.states[entity],
+              DEFAULT_ENTITY_NAME,
+            ) ||
             entity,
         );
         row._content = rowContent;
