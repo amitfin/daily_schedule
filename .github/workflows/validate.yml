@@ -75,6 +75,11 @@ jobs:
       # uses the discontinued pytest-homeassistant-custom-component.
       # Pins homeassistant==2026.7.0, the minimum in hacs.json. Update both together.
       PHCC_VERSION: "0.13.344"
+      # pytest-homeassistant-custom-component doesn't pin habluetooth, and its
+      # bluetooth fixture patches habluetooth.util.recover_adapter, which
+      # habluetooth 10 removed. This is the version in Home Assistant 2026.7.0's
+      # homeassistant/components/bluetooth/manifest.json. Update it with PHCC_VERSION.
+      HABLUETOOTH_VERSION: "6.25.1"
     steps:
       - name: Checkout the repository
         uses: actions/checkout@v7
@@ -89,7 +94,8 @@ jobs:
       - name: Install requirements
         run: |
           python3 -m pip install uv --root-user-action ignore
-          uv pip install --system "pytest-homeassistant-custom-component==${PHCC_VERSION}" home-assistant-frontend
+          uv pip install --system "pytest-homeassistant-custom-component==${PHCC_VERSION}" \
+            "habluetooth==${HABLUETOOTH_VERSION}" home-assistant-frontend
 
       - name: Python tests
         run: pytest
