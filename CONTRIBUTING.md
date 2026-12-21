@@ -51,8 +51,22 @@ Run `scripts/lint` before opening a pull request. It formats and checks the Pyth
 The repository includes a development container for Visual Studio Code, based on the [integration_blueprint template](https://github.com/ludeeus/integration_blueprint). `scripts/setup` (run automatically by the container) installs the dependencies, and `scripts/develop` starts a Home Assistant instance on port 8123, configured with [`configuration.yaml`](./config/configuration.yaml).
 
 - **Python tests:** `pytest`. Coverage must stay at 100%. A test also fails if it logs a warning or an error; mark expected messages with `@pytest.mark.allowed_logs([...])`.
-- **Card tests:** `npm test`, also with 100% coverage.
+- **Card tests:** `pnpm test`, also with 100% coverage.
 - CI also runs the Python tests on the minimum Home Assistant version from `hacs.json`.
+
+You can also develop directly on the host, without a container. Install
+[uv](https://docs.astral.sh/uv/) and [pnpm](https://pnpm.io/), then run
+`scripts/setup`. It creates a `.venv` with Python 3.14 and installs the
+JS dependencies with pnpm. Both link packages from their shared caches as
+symlinks (see `uv.toml` and `pnpm-workspace.yaml`), so clearing the caches
+(`uv cache clean`, and deleting the folder `pnpm store path` prints) frees
+the space; run `scripts/setup` again afterwards. Activate the venv with
+`source .venv/bin/activate` before running tools such as `pytest` yourself;
+`scripts/lint`, `scripts/develop` and the commit hooks use `.venv` on their own.
+In the container `.venv` is always active. The container keeps its own
+`.venv`, `node_modules` and git hooks in in-memory Docker volumes, so the
+container and the host setup can share one checkout; `scripts/setup` rebuilds
+them each time the container starts.
 
 ## License
 

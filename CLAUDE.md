@@ -30,13 +30,13 @@ Guidance for Claude Code sessions working on this repository.
 
 ## Commands
 
-- Setup (the dev container runs this): `scripts/setup`. It installs the latest `pytest-homeassistant` **with prereleases allowed** and `pytest-cov`, plus `requirements.txt` (frontend, ruff, mypy, prek) and the npm dev dependencies.
+- Setup (the dev container runs this on every start): `scripts/setup`. It rebuilds `.venv` (uv) and `node_modules` (pnpm), both symlinked to shared caches, and the git hook. It installs the latest `pytest-homeassistant` **with prereleases allowed** and `pytest-cov`, plus `requirements.txt` (frontend, ruff, mypy, prek) and the JS dev dependencies. `scripts/lint`, `scripts/develop` and the hooks use `.venv` on their own; activate it (`source .venv/bin/activate`) before running other tools.
 - Lint, exactly as CI runs it: `scripts/lint --no-fix` (`ruff format --check`, `ruff check`, `mypy --strict custom_components/daily_schedule`, `biome check`). Without `--no-fix` it formats and fixes.
-- Python tests and coverage: `pytest`. `pytest.ini` adds `--cov` with `--cov-fail-under=100`.
-- JS tests and coverage: `npm test` (vitest; thresholds are 100% for lines, branches, functions and statements).
+- Python tests and coverage: `.venv/bin/pytest`. `pytest.ini` adds `--cov` with `--cov-fail-under=100`.
+- JS tests and coverage: `pnpm test` (vitest; thresholds are 100% for lines, branches, functions and statements).
 - Spell check: CI uses `cspell-action` with the globs in `.github/workflows/speller.yml`. Local equivalent: `npx --yes cspell --no-progress --gitignore "**" ".*" "!**/translations/*.json" "**/translations/en.json" "!.devcontainer.json" "!.gitignore" "!.ruff.toml" "!LICENSE" "!pytest.ini"`. Add new words to `.cspell.json`.
 - Dev Home Assistant: `scripts/develop` (or the VS Code task). It serves `config/` on port 8123 with `custom_components` on `PYTHONPATH`.
-- Pre-commit: `prek` runs `scripts/lint`, `pytest`, biome and `npm test`.
+- Pre-commit: `prek` runs `scripts/lint`, `pytest`, biome and `pnpm test`.
 
 ## Non-obvious architecture notes
 
