@@ -584,7 +584,7 @@ async def test_dynamic_update(
     freezer: FrozenDateTimeFactory,
 ) -> None:
     """Test dynamic update."""
-    freezer.move_to("2025-03-12T00:00:00Z-02:00")
+    freezer.move_to(dt.datetime(2025, 3, 12, tzinfo=TIME_ZONE))
     entity_id = f"{Platform.BINARY_SENSOR}.my_test"
     await setup_entity(
         hass, "My Test", [{CONF_FROM: SUNRISE_SYMBOL, CONF_TO: SUNSET_SYMBOL}]
@@ -598,15 +598,12 @@ async def test_dynamic_update(
     assert state.attributes[ATTR_EFFECTIVE_SCHEDULE] == [
         {CONF_FROM: "05:54:37", CONF_TO: "17:46:10"}
     ]
-    assert (
-        state.attributes[ATTR_NEXT_TOGGLE].timestamp()
-        == (
-            freezer.time_to_freeze + dt.timedelta(hours=5, minutes=54, seconds=37)
-        ).timestamp()
+    assert state.attributes[ATTR_NEXT_TOGGLE] == dt.datetime(
+        2025, 3, 12, 5, 54, 37, tzinfo=TIME_ZONE
     )
 
     freezer.tick(dt.timedelta(days=1))
-    async_fire_time_changed(hass, freezer.time_to_freeze)
+    async_fire_time_changed(hass)
     await hass.async_block_till_done()
 
     state = hass.states.get(entity_id)
@@ -617,11 +614,8 @@ async def test_dynamic_update(
     assert state.attributes[ATTR_EFFECTIVE_SCHEDULE] == [
         {CONF_FROM: "05:53:21", CONF_TO: "17:46:53"}
     ]
-    assert (
-        state.attributes[ATTR_NEXT_TOGGLE].timestamp()
-        == (
-            freezer.time_to_freeze + dt.timedelta(hours=5, minutes=53, seconds=21)
-        ).timestamp()
+    assert state.attributes[ATTR_NEXT_TOGGLE] == dt.datetime(
+        2025, 3, 13, 5, 53, 21, tzinfo=TIME_ZONE
     )
 
     await async_cleanup(hass)
@@ -682,7 +676,7 @@ async def test_dynamic_update_entire_day(
     assert not state.attributes[ATTR_NEXT_TOGGLE]
 
     freezer.tick(dt.timedelta(days=1))
-    async_fire_time_changed(hass, freezer.time_to_freeze)
+    async_fire_time_changed(hass)
     await hass.async_block_till_done()
 
     state = hass.states.get(entity_id)
@@ -715,7 +709,7 @@ async def test_skip_reversed(
     ]
 
     freezer.move_to("2025-04-01T00:00:00")
-    async_fire_time_changed(hass, freezer.time_to_freeze)
+    async_fire_time_changed(hass)
     await hass.async_block_till_done()
 
     state = hass.states.get(entity_id)
