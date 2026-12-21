@@ -1,4 +1,6 @@
+pytest-homeassistant[bluetooth]
 home-assistant-frontend
 ruff
 mypy
 prek
+pytest-cov
